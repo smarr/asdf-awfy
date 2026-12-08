@@ -1,2 +1,3 @@
 echo '	curl
-	jq'
+	jq
+	make and a C compiler (for LuaJIT)'

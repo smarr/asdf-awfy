@@ -4,6 +4,9 @@ set -euo pipefail
 
 TOOL_NAME="awfy"
 
+# shellcheck source=./lib/luajit.bash
+source "$(dirname "${BASH_SOURCE[0]}")/luajit.bash"
+
 fail() {
 	echo -e "asdf-$TOOL_NAME: $*"
 	exit 1
@@ -21,7 +24,6 @@ prefix_version_list() {
 check_install_type_is_version() {
 	if [[ "$ASDF_INSTALL_TYPE" != "version" ]]; then
 		echo "The AWFY plugin only supports version-based installations"
-		echo "because it downloads binary releases."
 		exit 1
 	fi
 }
@@ -46,6 +48,7 @@ list_all_versions() {
 	list_all_squeak_versions
 	list_all_pypysrc_versions
 	list_all_oracle_graalvm_ea_versions
+	list_all_luajit_versions
 }
 
 list_all_pharo_versions() {
@@ -317,7 +320,10 @@ install_version() {
 		fail "The AWFY plugin supports version-based installations only."
 	fi
 
-	if [[ "$version" == "pharo"* ]]; then
+	if [[ "$version" == luajit-* ]]; then
+		install_luajit "$ASDF_DOWNLOAD_PATH" "$install_path" || fail "An error occurred while installing $version."
+		echo "$version installation was successful!"
+	elif [[ "$version" == "pharo"* ]]; then
 		mv "$ASDF_DOWNLOAD_PATH" "$install_path/../"
 	else
 		local download_targz=${ASDF_DOWNLOAD_PATH}.tar.gz
