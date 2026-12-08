@@ -25,6 +25,15 @@ jobs:
           echo "$url"
           test -n "$url"
 
+      - name: Reject unsupported versions
+        run: |
+          if output=$(ASDF_INSTALL_TYPE=version ASDF_INSTALL_VERSION=unsupported-1 bin/download 2>&1); then
+            echo "The download hook accepted an unsupported version." >&2
+            exit 1
+          fi
+          printf '%s\n' "$output"
+          grep -Fxq 'The version unsupported-1 is not supported.' <<<"$output"
+
       - name: Install asdf-vm
         uses: asdf-vm/actions/setup@v4
 
@@ -34,14 +43,36 @@ jobs:
           mkdir -p "$plugins_dir"
           ln -s "$(pwd)" "$plugins_dir/awfy"
 
-      - name: Install GraalJS and Oracle GraalVM
+      - name: Install GraalJS, GraalPy, and Oracle GraalVM
         env:
           GITHUB_API_TOKEN: ${{ github.token }}
         run: |
           asdf install awfy latest:graaljs
+          asdf install awfy latest:graaljs-jvm
+          asdf install awfy latest:graalpy-jvm
           asdf install awfy latest:oracle-graalvm-ea
 
       - name: Install Pharo and Squeak
         run: |
           asdf install awfy latest:pharo
           asdf install awfy latest:squeak
+
+      - name: Install a LuaJIT rolling snapshot
+        run: |
+          version=$(asdf latest awfy luajit)
+          [[ "$version" == luajit-2.1.0-????-??-?? ]]
+          asdf install awfy "$version"
+          "$(asdf where awfy "$version")/bin/luajit" -e 'assert(jit.version:match("^LuaJIT 2%.1%.%d+$"))'
+
+      - name: Install LuaJIT beta3
+        if: runner.os == 'Linux'
+        run: |
+          version=luajit-2.1.0-beta3
+          asdf install awfy "$version"
+          "$(asdf where awfy "$version")/bin/luajit" -e 'assert(jit.version == "LuaJIT 2.1.0-beta3")'
+
+      - name: Install PyPy sources
+        run: |
+          version=pypysrc-3.11-v7.3.23
+          asdf install awfy "$version"
+          test -f "$(asdf where awfy "$version")/pypy/goal/targetpypystandalone.py"

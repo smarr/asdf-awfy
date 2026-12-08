@@ -120,9 +120,15 @@ list_all_pypysrc_versions() {
 }
 
 list_all_graalpyjvm_versions() {
-	local versions
+	local versions os_filter arch_filter
+	os_filter=$(get_jq_filter_for_os)
+	arch_filter=$(get_jq_filter_for_arch "amd64")
+
 	versions=$(github_releases oracle/graalpython |
-		jq -r '.[] | select (.prerelease == false) | select (.tag_name | contains("graal-")) | select (.assets | length > 0) | .tag_name | ltrimstr("graal-")') || return
+		jq -r ".[] | select(.prerelease == false and (.tag_name | startswith(\"graal-\"))) |
+			select(any(.assets[]; $os_filter | $arch_filter |
+				.name | contains(\"-jvm-\") and endswith(\".tar.gz\") and (contains(\"-community\") | not))) |
+			.tag_name | ltrimstr(\"graal-\")") || return
 	prefix_version_list 'graalpy-jvm-' "$versions"
 }
 
