@@ -132,6 +132,13 @@ download_luajit() (
 install_luajit() (
 	local download_path="$1" install_path="$2"
 	local workspace executable
+
+	# Rolling LuaJIT builds require an explicit deployment target on macOS.
+	if [[ "$(uname -s)" == Darwin && -z "${MACOSX_DEPLOYMENT_TARGET:-}" ]]; then
+		MACOSX_DEPLOYMENT_TARGET=$(sw_vers -productVersion | cut -d. -f1,2) || return
+		export MACOSX_DEPLOYMENT_TARGET
+	fi
+
 	workspace=$(mktemp -d "${TMPDIR:-/tmp}/asdf-awfy-luajit.XXXXXX") || return
 	trap 'rm -rf -- "$workspace"' EXIT
 
