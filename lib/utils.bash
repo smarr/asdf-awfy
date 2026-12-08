@@ -4,6 +4,9 @@ set -euo pipefail
 
 TOOL_NAME="awfy"
 
+# shellcheck source=./lib/luajit.bash
+source "$(dirname "${BASH_SOURCE[0]}")/luajit.bash"
+
 fail() {
 	echo -e "asdf-$TOOL_NAME: $*"
 	exit 1
@@ -21,7 +24,6 @@ prefix_version_list() {
 check_install_type_is_version() {
 	if [[ "$ASDF_INSTALL_TYPE" != "version" ]]; then
 		echo "The AWFY plugin only supports version-based installations"
-		echo "because it downloads binary releases."
 		exit 1
 	fi
 }
@@ -29,10 +31,18 @@ check_install_type_is_version() {
 curl_opts=(-fsSL)
 curl_large_download_opts=(-fSL --progress-bar)
 
-# NOTE: You might want to remove this if awfy is not hosted on GitHub releases.
-if [ -n "${GITHUB_API_TOKEN:-}" ]; then
-	curl_opts=("${curl_opts[@]}" -H "Authorization: token $GITHUB_API_TOKEN")
-fi
+github_releases() {
+	local project="$1"
+	local -a opts=("${curl_opts[@]}")
+
+	if [[ -n "${GITHUB_API_TOKEN:-}" ]]; then
+		opts+=(-H "Authorization: Bearer $GITHUB_API_TOKEN")
+	fi
+	curl "${opts[@]}" "https://api.github.com/repos/$project/releases" || {
+		echo "Could not fetch GitHub releases for $project." >&2
+		return 1
+	}
+}
 
 sort_versions() {
 	sed 'h; s/[+-]/./g; s/.p\([[:digit:]]\)/.z\1/; s/$/.z/; G; s/\n/ /' |
@@ -46,6 +56,7 @@ list_all_versions() {
 	list_all_squeak_versions
 	list_all_pypysrc_versions
 	list_all_oracle_graalvm_ea_versions
+	list_all_luajit_versions
 }
 
 list_all_pharo_versions() {
@@ -109,10 +120,9 @@ list_all_pypysrc_versions() {
 }
 
 list_all_graalpyjvm_versions() {
-	local cmd="curl -s"
 	local versions
-	versions=$(eval "$cmd" 'https://api.github.com/repos/oracle/graalpython/releases' |
-		jq -r '.[] | select (.prerelease == false) | select (.tag_name | contains("graal-")) | select (.assets | length > 0) | .tag_name | ltrimstr("graal-")')
+	versions=$(github_releases oracle/graalpython |
+		jq -r '.[] | select (.prerelease == false) | select (.tag_name | contains("graal-")) | select (.assets | length > 0) | .tag_name | ltrimstr("graal-")') || return
 	prefix_version_list 'graalpy-jvm-' "$versions"
 }
 
@@ -123,9 +133,8 @@ list_all_graaljs_versions() {
 		local type="$1"
 	fi
 
-	local cmd="curl -s"
 	local release_json versions
-	release_json=$(eval "$cmd" 'https://api.github.com/repos/oracle/graaljs/releases')
+	release_json=$(github_releases oracle/graaljs) || return
 
 	if [[ "$type" != "jvm" ]]; then
 		versions=$(echo "$release_json" |
@@ -141,8 +150,8 @@ list_all_graaljs_versions() {
 }
 
 list_all_oracle_graalvm_ea_versions() {
-	local cmd="curl -s"
-	release_json=$(eval "$cmd" 'https://api.github.com/repos/graalvm/oracle-graalvm-ea-builds/releases')
+	local release_json versions
+	release_json=$(github_releases graalvm/oracle-graalvm-ea-builds) || return
 	versions=$(echo "$release_json" |
 		jq -r '.[] | select(any(.assets[]; .name | contains(".sha256") | not)) | select(any(.assets[]; .name | contains(".tar.gz"))) | .tag_name')
 	prefix_version_list 'oracle-graalvm-ea-' "$versions"
@@ -184,12 +193,12 @@ release_url_graaljs() {
 	local type="$2"
 	local filter_for_graalnodejs='select(.name | contains("graalnodejs"))'
 	local url
-	url=$(release_url_graal_projects "graal-$version" "oracle/graaljs" "$type" "$filter_for_graalnodejs")
+	url=$(release_url_graal_projects "graal-$version" "oracle/graaljs" "$type" "$filter_for_graalnodejs") || return
 
 	# graalnodejs builds may not be available, fall back to standalone graaljs
 	if [[ -z "$url" ]]; then
 		local filter_for_graaljs='select(.name | startswith("graaljs-"))'
-		url=$(release_url_graal_projects "graal-$version" "oracle/graaljs" "$type" "$filter_for_graaljs")
+		url=$(release_url_graal_projects "graal-$version" "oracle/graaljs" "$type" "$filter_for_graaljs") || return
 	fi
 	echo "$url"
 }
@@ -284,9 +293,8 @@ release_url_graal_projects() {
 	local discard_sha256='select(.name | contains(".sha256") | not)'
 	local discard_community_edition='select(.name | contains("-community") | not)'
 
-	local cmd="curl -s"
 	local release_json
-	release_json=$(eval "$cmd" "https://api.github.com/repos/$project/releases")
+	release_json=$(github_releases "$project") || return
 
 	echo "$release_json" |
 		jq -r ".[] | $filter_for_version | .assets[] |
@@ -317,7 +325,10 @@ install_version() {
 		fail "The AWFY plugin supports version-based installations only."
 	fi
 
-	if [[ "$version" == "pharo"* ]]; then
+	if [[ "$version" == luajit-* ]]; then
+		install_luajit "$ASDF_DOWNLOAD_PATH" "$install_path" || fail "An error occurred while installing $version."
+		echo "$version installation was successful!"
+	elif [[ "$version" == "pharo"* ]]; then
 		mv "$ASDF_DOWNLOAD_PATH" "$install_path/../"
 	else
 		local download_targz=${ASDF_DOWNLOAD_PATH}.tar.gz

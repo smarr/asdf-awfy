@@ -36,6 +36,9 @@ elif [[ "$ASDF_INSTALL_VERSION" == "oracle-graalvm-ea"* ]]; then
 	version=${ASDF_INSTALL_VERSION#"oracle-graalvm-ea-"}
 	url=$(release_url_oracle_graalvm_ea "$version")
 	filename="${ASDF_DOWNLOAD_PATH}.tar.gz"
+elif [[ "$ASDF_INSTALL_VERSION" == luajit-* ]]; then
+	download_luajit "${ASDF_INSTALL_VERSION#luajit-}" "$ASDF_DOWNLOAD_PATH"
+	exit 0
 elif [[ "$ASDF_INSTALL_VERSION" == "pharo"* ]]; then
 	version=${ASDF_INSTALL_VERSION#"pharo-"}
 	download_pharo "$version"

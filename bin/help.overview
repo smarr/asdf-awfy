@@ -5,7 +5,7 @@ echo 'Basic usage:
 	asdf latest awfy graaljs
 
 The asdf-awfy plugin supports a number of language implementation not yet supported by one of the language plugins.
-It currently only supports binary releases of the corresponding language implementations.
+It installs LuaJIT from source.
 
 For a full list check:
 
