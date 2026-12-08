@@ -25,6 +25,15 @@ jobs:
           echo "$url"
           test -n "$url"
 
+      - name: Reject unsupported versions
+        run: |
+          if output=$(ASDF_INSTALL_TYPE=version ASDF_INSTALL_VERSION=unsupported-1 bin/download 2>&1); then
+            echo "The download hook accepted an unsupported version." >&2
+            exit 1
+          fi
+          printf '%s\n' "$output"
+          grep -Fxq 'The version unsupported-1 is not supported.' <<<"$output"
+
       - name: Install asdf-vm
         uses: asdf-vm/actions/setup@v4
 

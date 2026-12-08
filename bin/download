@@ -20,6 +20,7 @@ if [[ "$ASDF_INSTALL_VERSION" == "latest" ]]; then
 fi
 
 # determine the download URL based on the version prefix
+url=""
 if [[ "$ASDF_INSTALL_VERSION" == "graaljs-jvm"* ]]; then
 	version=${ASDF_INSTALL_VERSION#"graaljs-jvm-"}
 	url=$(release_url_graaljs "$version" "jvm")
@@ -56,10 +57,9 @@ elif [[ "$ASDF_INSTALL_VERSION" == "pypysrc"* ]]; then
 	filename="${ASDF_DOWNLOAD_PATH}.tar.bz2"
 fi
 
-# when $url is emtpy, output an error message
-if [ -z "$url" ]; then
-	echo "The version $ASDF_INSTALL_VERSION is not supported."
-	echo "No download URL could be determined."
+if [[ -z "$url" ]]; then
+	echo "The version $ASDF_INSTALL_VERSION is not supported." >&2
+	echo "No download URL could be determined." >&2
 	exit 1
 fi
 
