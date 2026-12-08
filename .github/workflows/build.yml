@@ -43,11 +43,12 @@ jobs:
           mkdir -p "$plugins_dir"
           ln -s "$(pwd)" "$plugins_dir/awfy"
 
-      - name: Install GraalJS and Oracle GraalVM
+      - name: Install GraalJS, GraalPy, and Oracle GraalVM
         env:
           GITHUB_API_TOKEN: ${{ github.token }}
         run: |
           asdf install awfy latest:graaljs
+          asdf install awfy latest:graalpy-jvm
           asdf install awfy latest:oracle-graalvm-ea
 
       - name: Install Pharo and Squeak
