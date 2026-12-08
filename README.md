@@ -5,7 +5,7 @@ This [asdf](https://asdf-vm.com) plugin provides access to language implementati
 # Dependencies
 
 - `bash`, `curl`, `jq`, and [POSIX utilities](https://pubs.opengroup.org/onlinepubs/9699919799/idx/utilities.html)
-- LuaJIT also requires `make` and a C compiler.
+- LuaJIT also requires `git`, `make`, and a C compiler.
 
 # Language Implementations
 

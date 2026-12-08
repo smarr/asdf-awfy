@@ -35,6 +35,9 @@ squeak)
 oracle-graalvm-ea)
 	versions=$(list_all_oracle_graalvm_ea_versions)
 	;;
+luajit)
+	versions=$(list_all_luajit_versions)
+	;;
 *)
 	echo "Unknown AWFY implementation: $query"
 	echo "Might need to be added in bin/latest-stable"
